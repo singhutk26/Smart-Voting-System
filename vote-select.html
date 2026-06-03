@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Select Candidate</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+
+<style>
+
+body{
+margin:0;
+font-family:"Poppins";
+background:linear-gradient(135deg,#0f172a,#1e293b);
+color:white;
+display:flex;
+justify-content:center;
+align-items:center;
+height:100vh;
+}
+
+.box{
+width:450px;
+padding:30px;
+background:rgba(255,255,255,0.08);
+border-radius:15px;
+text-align:center;
+}
+
+.candidate{
+background:rgba(255,255,255,0.1);
+padding:15px;
+margin-top:10px;
+border-radius:10px;
+cursor:pointer;
+}
+
+.candidate:hover{
+background:#42a5f5;
+color:black;
+}
+
+.selected{
+background:#4caf50 !important;
+color:black;
+}
+
+button{
+width:100%;
+padding:12px;
+margin-top:20px;
+border:none;
+border-radius:8px;
+background:#4caf50;
+font-weight:600;
+cursor:pointer;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="box">
+
+<h2>Select Candidate</h2>
+
+<div id="candidateList"></div>
+
+<button onclick="continueVote()">
+Continue
+</button>
+
+</div>
+
+
+<script>
+
+let selectedCandidate=null;
+
+let username=
+localStorage.getItem("username");
+
+if(!username)
+window.location.href="user-login.html";
+
+
+
+async function loadCandidates(){
+
+const res=
+await fetch("http://127.0.0.1:5000/get_candidates");
+
+const data=
+await res.json();
+
+let html="";
+
+data.candidates.forEach(c=>{
+
+html+=`
+<div class="candidate"
+onclick="selectCandidate('${c.name}',this)">
+${c.name} (${c.party})
+</div>
+`;
+
+});
+
+document.getElementById("candidateList").innerHTML=html;
+
+}
+
+
+
+function selectCandidate(name,element){
+
+selectedCandidate=name;
+
+document.querySelectorAll(".candidate")
+.forEach(e=>e.classList.remove("selected"));
+
+element.classList.add("selected");
+
+}
+
+
+
+function continueVote(){
+
+if(!selectedCandidate){
+
+alert("Select candidate first");
+
+return;
+
+}
+
+localStorage.setItem(
+"selectedCandidate",
+selectedCandidate
+);
+
+window.location.href="vote-verify.html";
+
+}
+
+
+
+loadCandidates();
+
+</script>
+
+</body>
+</html>

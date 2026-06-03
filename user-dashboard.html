@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>User Dashboard - Smart Voting System</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+
+<style>
+
+body {
+    margin: 0;
+    background: linear-gradient(135deg, #0f172a, #1e293b);
+    font-family: "Poppins", sans-serif;
+    display: flex;
+    color: white;
+}
+
+/* SIDEBAR */
+.sidebar {
+
+    width: 260px;
+
+    height: 100vh;
+
+    background: #000;
+
+    position: fixed;
+
+    left: 0;
+
+    top: 0;
+
+    padding: 30px 20px;
+
+}
+
+.sidebar h2 {
+
+    text-align: center;
+
+    margin-bottom: 25px;
+
+}
+
+.sidebar ul {
+
+    list-style: none;
+
+    padding: 0;
+
+}
+
+.sidebar ul li {
+
+    margin-bottom: 15px;
+
+}
+
+.sidebar ul li a {
+
+    text-decoration: none;
+
+    color: #e2e8f0;
+
+    padding: 12px;
+
+    display: block;
+
+    border-radius: 8px;
+
+    background: #1e293b;
+
+}
+
+.sidebar ul li a:hover {
+
+    background: #42a5f5;
+
+    color: black;
+
+}
+
+/* MAIN */
+
+.main {
+
+    margin-left: 260px;
+
+    padding: 40px;
+
+    width: 100%;
+
+}
+
+header {
+
+    background: linear-gradient(135deg,#42a5f5,#1e88e5);
+
+    padding: 20px;
+
+    border-radius: 12px;
+
+    text-align: center;
+
+    font-size: 24px;
+
+}
+
+.cards {
+
+    margin-top: 30px;
+
+    display: grid;
+
+    grid-template-columns: repeat(auto-fit,minmax(250px,1fr));
+
+    gap: 20px;
+
+}
+
+.card {
+
+    background: rgba(255,255,255,0.08);
+
+    padding: 25px;
+
+    border-radius: 15px;
+
+    text-align: center;
+
+    cursor: pointer;
+
+}
+
+.card:hover {
+
+    transform: scale(1.05);
+
+}
+
+.disabled {
+
+    background: gray !important;
+
+    cursor: not-allowed;
+
+}
+
+.status {
+
+    margin-top: 20px;
+
+    font-size: 18px;
+
+    text-align: center;
+
+}
+
+footer {
+
+    margin-top: 40px;
+
+    text-align: center;
+
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="sidebar">
+
+<h2>User Panel</h2>
+
+<ul>
+
+<li><a href="#">🏠 Home</a></li>
+
+<li><a id="voteBtn" onclick="goVote()">🗳️ Vote</a></li>
+
+<li><a onclick="logout()">🚪 Logout</a></li>
+
+</ul>
+
+</div>
+
+
+<div class="main">
+
+<header>
+
+Welcome, <span id="usernameDisplay"></span>
+
+</header>
+
+
+<div class="status">
+
+Election Status:
+<span id="electionStatus">Checking...</span>
+
+</div>
+
+
+<div class="cards">
+
+<div class="card" onclick="goVote()" id="voteCard">
+
+<h3>Cast Vote</h3>
+
+<p id="voteMessage">
+Checking voting eligibility...
+</p>
+
+</div>
+
+
+<div class="card">
+
+<h3>Security</h3>
+
+<p>Your vote is fully secure.</p>
+
+</div>
+
+
+</div>
+
+
+<footer>
+
+Smart Voting System • Secure Biometric Voting
+
+</footer>
+
+
+</div>
+
+
+
+<script>
+
+
+let username = localStorage.getItem("username");
+
+if(!username)
+{
+    window.location.href="user-login.html";
+}
+
+
+// display username
+document.getElementById("usernameDisplay").innerText = username;
+
+
+
+// CHECK USER STATUS
+async function checkStatus()
+{
+
+    const response =
+    await fetch(
+    "http://127.0.0.1:5000/user_status",
+    {
+        method:"POST",
+
+        headers:{
+            "Content-Type":"application/json"
+        },
+
+        body:JSON.stringify({
+            username:username
+        })
+    });
+
+
+    const data = await response.json();
+
+
+
+    const voteBtn =
+    document.getElementById("voteBtn");
+
+    const voteCard =
+    document.getElementById("voteCard");
+
+    const voteMessage =
+    document.getElementById("voteMessage");
+
+    const electionStatus =
+    document.getElementById("electionStatus");
+
+
+
+    electionStatus.innerText =
+    data.election;
+
+
+
+    if(data.election != "ACTIVE")
+    {
+
+        voteBtn.classList.add("disabled");
+
+        voteCard.classList.add("disabled");
+
+        voteMessage.innerText =
+        "Election not started yet";
+
+        return;
+
+    }
+
+
+
+    if(data.has_voted == true)
+    {
+
+        voteBtn.classList.add("disabled");
+
+        voteCard.classList.add("disabled");
+
+        voteMessage.innerText =
+        "You already voted";
+
+        return;
+
+    }
+
+
+
+    voteMessage.innerText =
+    "Click here to vote";
+
+}
+
+
+
+// GO TO VOTE PAGE
+function goVote()
+{
+
+    const voteBtn =
+    document.getElementById("voteBtn");
+
+
+    if(voteBtn.classList.contains("disabled"))
+    {
+
+        alert("Voting not allowed");
+
+        return;
+
+    }
+
+
+    window.location.href =
+    "vote-select.html";
+
+}
+
+
+
+// LOGOUT
+function logout()
+{
+
+    localStorage.clear();
+
+    window.location.href =
+    "user-login.html";
+
+}
+
+
+
+// RUN
+checkStatus();
+
+
+</script>
+
+</body>
+</html>

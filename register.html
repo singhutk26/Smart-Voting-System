@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Register – Smart Voting System</title>
+
+<script src="face-api.min.js"></script>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+
+<style>
+
+body {
+    margin: 0;
+    height: 100vh;
+    font-family: "Poppins", sans-serif;
+    background: linear-gradient(135deg, #0f172a, #1e293b);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    color: white;
+}
+
+.register-box {
+    width: 420px;
+    padding: 28px;
+    background: rgba(255, 255, 255, 0.07);
+    border-radius: 14px;
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255,255,255,0.15);
+    box-shadow: 0 15px 40px rgba(0,0,0,0.6);
+    text-align: center;
+}
+
+input {
+    width: 94%;
+    padding: 12px;
+    margin: 8px 0;
+    border-radius: 8px;
+    border: none;
+    outline: none;
+    background: rgba(255,255,255,0.2);
+    color: white;
+}
+
+button {
+    width: 100%;
+    padding: 12px;
+    margin-top: 10px;
+    border-radius: 8px;
+    border: none;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.face-btn {
+    background: #00e5ff;
+    color: black;
+}
+
+.register-btn {
+    background: #42a5f5;
+    color: black;
+}
+
+.status {
+    font-size: 13px;
+    margin-top: 6px;
+    color: #a5d6a7;
+}
+
+video {
+    margin-top: 10px;
+    border-radius: 10px;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="register-box">
+
+<h2>Create Account</h2>
+
+<input id="name" placeholder="Full Name">
+<input id="email" placeholder="Email Address">
+<input id="phone" value="+91" maxlength="13">
+<input id="aadhar" maxlength="12" placeholder="12 digit Aadhaar Number">
+<input id="username" placeholder="Username">
+<input id="password" type="password" placeholder="Password">
+
+<button class="face-btn" onclick="captureFace()">📷 Setup Face Recognition</button>
+
+<div id="faceStatus" class="status"></div>
+
+<button class="register-btn" onclick="registerUser()">Register</button>
+
+</div>
+
+
+<script>
+
+let faceImage = null;
+let currentStream = null;
+let currentVideo = null;
+
+
+// cleanup camera
+function cleanup()
+{
+    if(currentStream)
+    {
+        currentStream.getTracks().forEach(track => track.stop());
+        currentStream = null;
+    }
+
+    if(currentVideo)
+    {
+        currentVideo.remove();
+        currentVideo = null;
+    }
+}
+
+
+// prevent removing +91
+document.getElementById("phone").addEventListener("input", function()
+{
+    if(!this.value.startsWith("+91"))
+    {
+        this.value = "+91";
+    }
+});
+
+
+// capture face
+async function captureFace()
+{
+    try
+    {
+        cleanup();
+
+        document.getElementById("faceStatus").innerText = "Starting camera...";
+
+        await faceapi.nets.tinyFaceDetector.loadFromUri("models");
+
+        const video = document.createElement("video");
+
+        video.width = 400;
+        video.height = 300;
+        video.autoplay = true;
+
+        document.querySelector(".register-box").appendChild(video);
+
+        currentVideo = video;
+
+        const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+
+        currentStream = stream;
+
+        video.srcObject = stream;
+
+        document.getElementById("faceStatus").innerText = "Detecting face...";
+
+        setTimeout(async () =>
+        {
+            const detections =
+            await faceapi.detectAllFaces(
+                video,
+                new faceapi.TinyFaceDetectorOptions({
+                    inputSize: 416,
+                    scoreThreshold: 0.5
+                })
+            );
+
+            console.log("Faces detected:", detections.length);
+
+            // NO FACE
+            if(detections.length === 0)
+            {
+                alert("No face detected.");
+                cleanup();
+                faceImage = null;
+                return;
+            }
+
+            // MULTIPLE FACE
+            if(detections.length > 1)
+            {
+                alert("Multiple faces detected. Only one person allowed.");
+                cleanup();
+                faceImage = null;
+                return;
+            }
+
+            // SINGLE FACE
+            const canvas = document.createElement("canvas");
+
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+
+            canvas.getContext("2d").drawImage(video, 0, 0);
+
+            faceImage = canvas.toDataURL("image/jpeg");
+
+            document.getElementById("faceStatus").innerText =
+            "Face captured successfully";
+
+            cleanup();
+
+        }, 2500);
+
+    }
+    catch(err)
+    {
+        alert("Camera error: " + err.message);
+        cleanup();
+    }
+}
+
+
+// register user
+async function registerUser()
+{
+    try
+    {
+        if(faceImage == null)
+        {
+            alert("Capture face first");
+            return;
+        }
+
+        const name =
+        document.getElementById("name").value.trim();
+
+        const email =
+        document.getElementById("email").value.trim();
+
+        const phone =
+        document.getElementById("phone").value.trim();
+
+        const aadhar =
+        document.getElementById("aadhar").value.trim();
+
+        const username =
+        document.getElementById("username").value.trim();
+
+        const password =
+        document.getElementById("password").value.trim();
+
+
+        // check empty fields
+        if(
+            name === "" ||
+            email === "" ||
+            phone === "" ||
+            aadhar === "" ||
+            username === "" ||
+            password === ""
+        )
+        {
+            alert("All fields required");
+            return;
+        }
+
+
+        const data =
+        {
+            name: name,
+            email: email,
+            phone: phone,
+            aadhar: aadhar,
+            username: username,
+            password: password,
+            face_image: faceImage
+        };
+
+
+        const response =
+        await fetch(
+        "http://127.0.0.1:5000/register",
+        {
+            method: "POST",
+
+            headers:
+            {
+                "Content-Type": "application/json"
+            },
+
+            body: JSON.stringify(data)
+        });
+
+
+        const result =
+        await response.json();
+
+
+        if(result.status === "success")
+        {
+            alert(
+            "Registration successful\nPIN: "
+            + result.security_pin
+            );
+
+            window.location.href = "/frontend/user-login.html";
+        }
+        else
+        {
+            alert(result.msg);
+        }
+
+    }
+    catch(err)
+    {
+        alert("Server error");
+        console.log(err);
+    }
+}
+</script>
+
+</body>
+</html>

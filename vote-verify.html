@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Verify and Submit Vote</title>
+
+<script src="face-api.min.js"></script>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+
+<style>
+
+body{
+margin:0;
+font-family:"Poppins";
+background:linear-gradient(135deg,#0f172a,#1e293b);
+color:white;
+display:flex;
+justify-content:center;
+align-items:center;
+height:100vh;
+}
+
+.box{
+width:400px;
+padding:30px;
+background:rgba(255,255,255,0.08);
+border-radius:15px;
+text-align:center;
+}
+
+button{
+width:100%;
+padding:12px;
+margin-top:10px;
+border:none;
+border-radius:8px;
+font-weight:600;
+cursor:pointer;
+}
+
+.face{
+background:#00e5ff;
+}
+
+.pin{
+background:#42a5f5;
+}
+
+.submit{
+background:#4caf50;
+}
+
+input{
+width:100%;
+padding:10px;
+margin-top:10px;
+border-radius:8px;
+border:none;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="box">
+
+<h2>Verify Your Identity</h2>
+
+<p id="candidateText"></p>
+
+<button class="face" onclick="verifyFace()">
+Verify with Face
+</button>
+
+<input id="pin" placeholder="Enter PIN">
+
+<button class="pin" onclick="verifyPIN()">
+Use PIN
+</button>
+
+<div id="status"></div>
+
+<button class="submit" onclick="submitVote()">
+Submit Vote
+</button>
+
+</div>
+
+
+<script>
+
+let username=
+localStorage.getItem("username");
+
+let candidate=
+localStorage.getItem("selectedCandidate");
+
+document.getElementById("candidateText").innerText=
+"Candidate: "+candidate;
+
+
+let verified=false;
+let method=null;
+let faceImage=null;
+
+
+
+async function verifyFace(){
+
+const video=document.createElement("video");
+
+video.autoplay=true;
+
+document.body.appendChild(video);
+
+const stream=
+await navigator.mediaDevices.getUserMedia({video:true});
+
+video.srcObject=stream;
+
+setTimeout(async()=>{
+
+const canvas=document.createElement("canvas");
+
+canvas.width=video.videoWidth;
+
+canvas.height=video.videoHeight;
+
+canvas.getContext("2d").drawImage(video,0,0);
+
+faceImage=canvas.toDataURL("image/jpeg");
+
+stream.getTracks().forEach(t=>t.stop());
+
+video.remove();
+
+
+const res=
+await fetch("http://127.0.0.1:5000/verify_face",{
+
+method:"POST",
+
+headers:{
+"Content-Type":"application/json"
+},
+
+body:JSON.stringify({
+username:username,
+face_image:faceImage
+})
+
+});
+
+const data=await res.json();
+
+if(data.status=="success"){
+
+verified=true;
+method="face";
+
+alert("Face verified");
+
+}
+
+else alert(data.msg);
+
+},3000);
+
+}
+
+
+
+function verifyPIN(){
+
+verified=true;
+method="pin";
+
+alert("PIN ready");
+
+}
+
+
+
+async function submitVote(){
+
+if(!verified){
+
+alert("Verify first");
+
+return;
+
+}
+
+let body={
+username:username,
+candidate:candidate
+};
+
+if(method=="face")
+body.face_image=faceImage;
+
+else
+body.pin=document.getElementById("pin").value;
+
+
+const res=
+await fetch("http://127.0.0.1:5000/vote",{
+
+method:"POST",
+
+headers:{
+"Content-Type":"application/json"
+},
+
+body:JSON.stringify(body)
+
+});
+
+const data=await res.json();
+
+if(data.status=="success"){
+
+alert("Vote submitted");
+
+window.location.href = "user-dashboard.html";
+
+}
+
+else alert(data.msg);
+
+}
+
+</script>
+
+</body>
+</html>

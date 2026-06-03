@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Aadhaar Verification - Smart Voting System</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+
+<style>
+
+body {
+    margin: 0;
+    font-family: "Poppins", sans-serif;
+    background: linear-gradient(135deg, #0f172a, #1e293b);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+}
+
+.box {
+    width: 360px;
+    padding: 25px;
+    border-radius: 12px;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.12);
+    backdrop-filter: blur(10px);
+    text-align: center;
+    color: #fff;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+}
+
+h2 {
+    margin-bottom: 25px;
+    font-size: 24px;
+    color: #42a5f5;
+}
+
+input {
+    width: 90%;
+    padding: 12px;
+    margin: 10px 0;
+    border-radius: 8px;
+    border: none;
+    outline: none;
+    font-size: 15px;
+    background: rgba(255,255,255,0.2);
+    color: white;
+}
+
+input::placeholder {
+    color: rgba(255,255,255,0.7);
+}
+
+button {
+    width: 95%;
+    padding: 12px;
+    margin-top: 12px;
+    background: #42a5f5;
+    border: none;
+    border-radius: 8px;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    color: #000;
+    transition: 0.25s;
+}
+
+button:hover {
+    background: #1e88e5;
+    color: #fff;
+}
+
+.status {
+    margin-top: 10px;
+    font-size: 14px;
+    color: #a5d6a7;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="box">
+
+<h2>Verify Aadhaar</h2>
+
+<input id="aadhar"
+maxlength="12"
+placeholder="Enter 12 digit Aadhaar">
+
+<button onclick="verifyAadhar()">
+Verify Aadhaar
+</button>
+
+<div class="status" id="status"></div>
+
+</div>
+
+
+<script>
+
+async function verifyAadhar()
+{
+    const username =
+    localStorage.getItem("username");
+
+    const aadhar =
+    document.getElementById("aadhar").value.trim();
+
+
+    if(!/^[0-9]{12}$/.test(aadhar))
+    {
+        alert("Enter valid 12 digit Aadhaar");
+        return;
+    }
+
+
+    const response =
+    await fetch(
+    "http://127.0.0.1:5000/verify_aadhar",
+    {
+        method: "POST",
+
+        headers:
+        {
+            "Content-Type": "application/json"
+        },
+
+        body: JSON.stringify(
+        {
+            username: username,
+            aadhar: aadhar
+        })
+    });
+
+
+    const result =
+    await response.json();
+
+
+    if(result.status === "success")
+    {
+        document.getElementById("status").innerText =
+        "Aadhaar verified successfully";
+
+        setTimeout(() =>
+        {
+            window.location.href ="user-dashboard.html";
+        },
+        1000);
+    }
+    else
+    {
+        alert("Aadhaar verification failed");
+    }
+
+}
+
+</script>
+
+</body>
+</html>
